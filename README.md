@@ -53,7 +53,7 @@ empataram.
 |---------------------------|---------------------|------------------------------|---------------------|
 | Parâmetros                | 17 444              | 13 028                       | 16 100              |
 | Sequências de 16 símbolos | 1,000 (3 seeds)     | 1,000 (3 seeds)              | 1,000 (1 treino)    |
-| Sequências de 40 símbolos | 1,000 (1 treino)    | 0,238 / 0,243 / 0,2615 (3 seeds) | 1,000 (1 treino) |
+| Sequências de 40 símbolos | 1,000 (3 seeds)    | 0,238 / 0,243 / 0,2615 (3 seeds) | 1,000 (1 treino) |
 
 Referências: acaso = 0,25; regra da maioria = 0,3925 (16 símbolos) e 0,3425 (40 símbolos). Os números de
 3 seeds vêm do `resultados_extras.json`; os de 1 treino, do `resultados.json` do notebook.
@@ -61,8 +61,8 @@ Referências: acaso = 0,25; regra da maioria = 0,3925 (16 símbolos) e 0,3425 (4
 - Com 16 símbolos, Transformer e RNN chegam a 1,0 nas 3 seeds, também no teste sem repetição (2000 de 2000
   sequências do teste não estavam no treino). A RNN simples resolve a tarefa nesse comprimento.
 - Com 40 símbolos, a RNN fica entre 0,238 e 0,2615 nas 3 seeds, abaixo da regra da maioria e perto do acaso,
-  enquanto Transformer e LSTM chegam a 1,0 (um treino cada). Então o Transformer ganha da RNN simples, mas
-  não da LSTM.
+  enquanto o Transformer (3 seeds) e a LSTM (1 treino) chegam a 1,0. Então o Transformer ganha da RNN
+  simples, mas não da LSTM.
 
 Em resumo: o Transformer **não é melhor que uma RNN em geral**. Ele foi melhor que uma RNN simples, e só
 no comprimento maior.
@@ -73,7 +73,7 @@ no comprimento maior.
 
 - **Os três modelos resolvem o abM com 16 símbolos.** Não há diferença entre eles nesse comprimento.
 - **Com 40 símbolos, o Transformer vence a RNN simples e empata com a LSTM.** A RNN ficou entre 0,238 e
-  0,2615 nas 3 seeds; Transformer e LSTM chegaram a 1,0.
+  0,2615 nas 3 seeds; o Transformer chegou a 1,0 nas 3 seeds e a LSTM a 1,0 em um treino.
 - **O Transformer usa de fato o símbolo certo.** Na última camada (camada 1 no notebook, camada 2 no
   caderno), o M dá entre 0,80 e 0,98 do peso à posição do alvo nas 3 seeds (atenção uniforme seria
   0,0625). No teste de troca, trocar o alvo faz a resposta acompanhar em 100% dos casos
@@ -102,8 +102,8 @@ no comprimento maior.
   plausível, mas não foi testada.
 - **Que a RNN "não consegue" resolver.** As 3 seeds falham com 40 símbolos, então a falha não é acaso de
   uma semente. Mas é um learning rate, 30 épocas, um tamanho de rede e nenhum ajuste de hiperparâmetros
-  para ela. O que se sustenta é que *esta configuração* não treinou. Do outro lado, o Transformer e a LSTM
-  com 40 símbolos têm um treino cada.
+  para ela. O que se sustenta é que *esta configuração* não treinou. Do outro lado, o Transformer chegou
+  a 1,0 nas 3 seeds com 40 símbolos, e a LSTM tem um treino só.
 - **Que a escala da posição tem um limiar claro.** Com escala 0,1, as 3 seeds deram 0,403, 0,639 e 0,3865:
   duas ficam na regra da maioria e uma passa bastante dela. O comportamento com sinal de posição fraco varia
   de seed para seed, e o 1,0 da escala 0,3 vem de um treino só.
@@ -121,8 +121,8 @@ no comprimento maior.
 
 #### Para sustentar uma vantagem de verdade, faltaria
 
-O teste de troca e o de posições não vistas aplicados à RNN e à LSTM, mais seeds para a LSTM e para o
-Transformer com 40 símbolos (hoje um treino cada), ajuste de hiperparâmetros da RNN (learning rate, épocas,
+O teste de troca e o de posições não vistas aplicados à RNN e à LSTM, mais seeds para a LSTM (hoje um
+treino só), ajuste de hiperparâmetros da RNN (learning rate, épocas,
 tamanho), um teste de generalização de comprimento (treinar com 16 e testar com 40) e tarefas mais difíceis
 que tirem os modelos do teto.
 
@@ -146,6 +146,7 @@ e hiperparâmetros do notebook (lidos do `resultados.json`).
 | 4 e 5 | Mapas de atenção por coluna (letras → M, M → letra pedida, leitura → M) | `atencao_no_alvo` só mede o M → letra pedida | `colunas_de_atencao`: as três direções, por camada e por cabeça |
 | 5 | Teste de troca em mais de uma seed | Só 1 modelo | `parte_seeds16`: o `teste_de_troca` em 3 seeds |
 | 7 | RNN e Transformer em 3 seeds, no teste sem repetição | Só 1 treino de cada | `parte_seeds16`: 3 seeds de cada |
+| 7 | Transformer com 40 símbolos em 3 seeds | Só 1 treino | `parte_transformer40`: 3 seeds, a seed 0 com o mesmo offset do notebook |
 | 7 | RNN com 40 símbolos: metade com a letra pedida mais perto do fim e metade mais longe | O notebook só separa em faixas de 10 | `metades_por_distancia` e `parte_rnn40` (e a mesma RNN em 3 seeds, para ver se a falha se repete) |
 | Extensão | Transformer com a entrada como número | Não existia | `EmbeddingNumerico` e `parte_numero`: 3 seeds |
 
@@ -157,7 +158,7 @@ python extras_caderno.py seeds16 numero    # só algumas partes
 python extras_caderno.py --resumo          # imprime o que já foi gravado, ligando cada número ao campo do caderno
 ```
 
-As partes são `sem_posicao_escala`, `seeds16`, `rnn40` e `numero`. O `resultados.json` precisa existir
+As partes são `sem_posicao_escala`, `seeds16`, `rnn40`, `transformer40` e `numero`. O `resultados.json` precisa existir
 (o notebook o gera).
 
 ### Decisões e limites
@@ -176,8 +177,7 @@ As partes são `sem_posicao_escala`, `seeds16`, `rnn40` e `numero`. O `resultado
   seed 0, parâmetros, 40 símbolos), o caderno usa o dele. As seeds 1 e 2, as metades da RNN e a entrada como
   número vêm do `resultados_extras.json`.
 - **Seção Perguntas.** Usa os resultados do notebook (um treino por modelo) e os do `resultados_extras.json`
-  (3 seeds). Onde só há um treino (Transformer e LSTM com 40 símbolos, LSTM com 16 símbolos, escala 0,3 e
-  posições não vistas), o texto diz isso.
+  (3 seeds). Onde só há um treino (LSTM com 16 e com 40 símbolos, escala 0,3 e posições não vistas), o texto diz isso.
 
 ## Entrega
 
