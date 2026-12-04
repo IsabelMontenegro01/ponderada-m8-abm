@@ -9,7 +9,8 @@
     "sem_posicao_escala": 7.4,
     "seeds16": 4.99,
     "rnn40": 2.48,
-    "numero": 3.55
+    "numero": 3.55,
+    "transformer40": 1.93
   },
   "sem_posicao_escala": {
     "regra_maioria_acc": 0.3925,
@@ -219,5 +220,18 @@
       "media": 1.0
     },
     "regra_maioria_acc": 0.3925
+  },
+  "transformer40": {
+    "acc_teste_inteiro": {
+      "por_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "media": 1.0
+    },
+    "acc_no_notebook": 1.0,
+    "reproduz_o_notebook": true,
+    "regra_maioria_acc": 0.3425
   }
 }

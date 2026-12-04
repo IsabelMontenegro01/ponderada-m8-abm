@@ -170,11 +170,14 @@ As partes são `sem_posicao_escala`, `seeds16`, `rnn40` e `numero`. O `resultado
 - **Entrada como número.** O vetor do símbolo é `x * w + c`, com `x = id + 1` (a = 1, b = 2, c = 3, d = 4,
   M = 5) e um único par `(w, c)` aprendido, inicializado com distribuição normal. O caderno não especifica
   esses detalhes, então foram escolhas minhas.
-- **Reprodução.** Os números podem variar um pouco entre máquinas e versões do torch. A parte `rnn40`
-  compara a seed 0 com o `resultados.json` e imprime `reproduz_o_notebook`. Os números do caderno devem vir
-  da mesma execução.
-- **Seção Perguntas.** Ela foi escrita com os resultados de um treino por modelo (os do notebook). Os
-  resultados com mais seeds estão em `resultados_extras.json`.
+- **Reprodução.** Na minha máquina, a seed 0 reproduziu o notebook (a parte `rnn40` imprime
+  `reproduz_o_notebook: True`). Em outra máquina ou versão do torch os números podem variar um pouco.
+- **De onde vêm os números do caderno.** Onde o `resultados.json` tem o número (variante, regra da maioria,
+  seed 0, parâmetros, 40 símbolos), o caderno usa o dele. As seeds 1 e 2, as metades da RNN e a entrada como
+  número vêm do `resultados_extras.json`.
+- **Seção Perguntas.** Usa os resultados do notebook (um treino por modelo) e os do `resultados_extras.json`
+  (3 seeds). Onde só há um treino (Transformer e LSTM com 40 símbolos, LSTM com 16 símbolos, escala 0,3 e
+  posições não vistas), o texto diz isso.
 
 ## Entrega
 

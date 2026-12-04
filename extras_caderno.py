@@ -16,6 +16,7 @@ e as seeds 1 e 2 somam 100 e 200 a esse offset.
     Transformer sem posição        2
     Transformer escala 0,1         10
     RNN (16 símbolos)              30
+    Transformer (40 símbolos)      40
     RNN (40 símbolos)              41
     Transformer com entrada número 50   (experimento novo, só deste arquivo)
 
@@ -28,6 +29,8 @@ O que cada parte calcula (e que campo do caderno ela alimenta)
     rnn40               RNN com 40 símbolos, metade do teste com a letra
                         pedida mais perto do fim e metade mais longe           (pág. 7)
                         (+ a mesma RNN em 3 seeds, para ver se a falha se repete)
+    transformer40       Transformer com 40 símbolos em 3 seeds (o notebook
+                        treina só uma)                                         (pág. 7)
     numero              Transformer com a entrada como número, 3 seeds         (extensão)
 
 Uso
@@ -67,10 +70,11 @@ OFFSET_COMPLETO = 1
 OFFSET_SEM_POSICAO = 2
 OFFSET_ESCALA_0_1 = 10
 OFFSET_RNN = 30
+OFFSET_TRANSFORMER_LONGO = 40
 OFFSET_RNN_LONGO = 41
 OFFSET_NUMERO = 50
 
-PARTES = ("sem_posicao_escala", "seeds16", "rnn40", "numero")
+PARTES = ("sem_posicao_escala", "seeds16", "rnn40", "transformer40", "numero")
 
 
 # ----------------------------------------------------------------------------
@@ -315,6 +319,26 @@ def parte_rnn40(c) -> dict:
     }
 
 
+def parte_transformer40(c) -> dict:
+    """Transformer com 40 símbolos em 3 seeds (o notebook treina só a seed 0)."""
+    Xl, yl, _ = c.D["treino_longo"]
+    Xlt, ylt, _ = c.D["teste_longo"]
+    accs = []
+    for s in range(N_SEEDS):
+        off = offset_da_seed(OFFSET_TRANSFORMER_LONGO, s)
+        _log(f"  Transformer com 40 símbolos, seed {s} (offset {off})")
+        m = novo_transformer(c, 1.0, off)
+        treina(c, m, Xl, yl, off)
+        accs.append(acuracia(prever(m, Xlt), ylt))
+    acc_nb = c.base.get("longo", {}).get("transformer", {}).get("acc")
+    return {
+        "acc_teste_inteiro": _resumo_lista(accs),
+        "acc_no_notebook": acc_nb,
+        "reproduz_o_notebook": (round(accs[0], 4) == acc_nb) if acc_nb is not None else None,
+        "regra_maioria_acc": c.base.get("longo", {}).get("regra_maioria_acc"),
+    }
+
+
 def parte_numero(c) -> dict:
     X, y, _ = c.D["treino"]
     Xt, yt, _ = c.D["teste"]
@@ -338,6 +362,7 @@ FUNCOES = {
     "sem_posicao_escala": parte_sem_posicao_escala,
     "seeds16": parte_seeds16,
     "rnn40": parte_rnn40,
+    "transformer40": parte_transformer40,
     "numero": parte_numero,
 }
 
@@ -385,6 +410,11 @@ def imprimir_resumo(R: dict) -> None:
         print(f"  Metade com a letra pedida mais longe: {r['metade_alvo_mais_longe_do_fim']['acc']}")
         print(f"  (extra) teste inteiro nas 3 seeds:    {r['acc_teste_inteiro_por_seed']}"
               f"   (regra da maioria: {r['regra_maioria_acc']})")
+    if "transformer40" in R:
+        r = R["transformer40"]
+        print("\nPágina 7 (Transformer, 40 símbolos, teste inteiro, 3 seeds)")
+        print(f"  Transformer:                          {r['acc_teste_inteiro']['por_seed']}"
+              f"   (reproduz o notebook: {r['reproduz_o_notebook']})")
     if "numero" in R:
         r = R["numero"]
         print("\nExtensão")
