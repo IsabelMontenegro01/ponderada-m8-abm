@@ -45,22 +45,24 @@ python -m pytest testes -q
 
 ### 1) Um Transformer resolve o abM melhor que uma RNN?
 
-**Não dá para afirmar isso em geral.** Nesta configuração (uma semente por modelo, hiperparâmetros fixos), o
-Transformer **igualou a LSTM** e **superou a RNN simples apenas com sequências de 40 símbolos**. Com 16
-símbolos, os três empataram.
+**Não dá para afirmar isso em geral.** Nesta configuração (hiperparâmetros fixos), o Transformer **igualou a
+LSTM** e **superou a RNN simples apenas com sequências de 40 símbolos**. Com 16 símbolos, os três
+empataram.
 
-| Acurácia no teste         | Transformer | RNN    | LSTM   |
-|---------------------------|-------------|--------|--------|
-| Parâmetros                | 17 444      | 13 028 | 16 100 |
-| Sequências de 16 símbolos | 1,000       | 1,000  | 1,000  |
-| Sequências de 40 símbolos | 1,000       | 0,238  | 1,000  |
+| Acurácia no teste         | Transformer         | RNN                          | LSTM                |
+|---------------------------|---------------------|------------------------------|---------------------|
+| Parâmetros                | 17 444              | 13 028                       | 16 100              |
+| Sequências de 16 símbolos | 1,000 (3 seeds)     | 1,000 (3 seeds)              | 1,000 (1 treino)    |
+| Sequências de 40 símbolos | 1,000 (1 treino)    | 0,238 / 0,243 / 0,2615 (3 seeds) | 1,000 (1 treino) |
 
-Referências: acaso = 0,25; regra da maioria = 0,3925 (16 símbolos) e 0,3425 (40 símbolos).
+Referências: acaso = 0,25; regra da maioria = 0,3925 (16 símbolos) e 0,3425 (40 símbolos). Os números de
+3 seeds vêm do `resultados_extras.json`; os de 1 treino, do `resultados.json` do notebook.
 
-- Com 16 símbolos, os três modelos chegam a 1,0 em todas as faixas de distância (`0-4`, `5-9`, `10+`). A
-  RNN simples também resolve a tarefa nesse comprimento.
-- Com 40 símbolos, a RNN fica em 0,238, abaixo da regra da maioria e no nível do acaso, enquanto Transformer
-  e LSTM chegam a 1,0. Então o Transformer ganha da RNN simples, mas não da LSTM.
+- Com 16 símbolos, Transformer e RNN chegam a 1,0 nas 3 seeds, também no teste sem repetição (2000 de 2000
+  sequências do teste não estavam no treino). A RNN simples resolve a tarefa nesse comprimento.
+- Com 40 símbolos, a RNN fica entre 0,238 e 0,2615 nas 3 seeds, abaixo da regra da maioria e perto do acaso,
+  enquanto Transformer e LSTM chegam a 1,0 (um treino cada). Então o Transformer ganha da RNN simples, mas
+  não da LSTM.
 
 Em resumo: o Transformer **não é melhor que uma RNN em geral**. Ele foi melhor que uma RNN simples, e só
 no comprimento maior.
@@ -70,15 +72,20 @@ no comprimento maior.
 #### O que os números sustentam
 
 - **Os três modelos resolvem o abM com 16 símbolos.** Não há diferença entre eles nesse comprimento.
-- **Com 40 símbolos, o Transformer vence a RNN simples e empata com a LSTM** (1,0, 0,238 e 1,0).
-- **O Transformer usa de fato o símbolo certo.** Na camada 1, a consulta do `M` dá 0,93 e 0,98 de peso à
-  posição do alvo (atenção uniforme seria 0,0625). No teste de troca, trocar o alvo faz a resposta
-  acompanhar em 100% dos casos (`segue_troca = 1,0`) e trocar o vizinho não muda nada
-  (`muda_controle = 0,0`). Nenhuma sequência do teste aparece no treino (`fracao_teste_no_treino = 0,0`),
-  então não é memorização.
-- **A informação de posição é necessária.** Sem ela, o Transformer fica em 0,3975, praticamente igual à
-  regra da maioria (0,3925), com 87,4% de concordância com ela. Ele só enxerga quais símbolos aparecem e
-  quantas vezes. Com escala de posição 0,3 ou maior, a acurácia vai a 1,0.
+- **Com 40 símbolos, o Transformer vence a RNN simples e empata com a LSTM.** A RNN ficou entre 0,238 e
+  0,2615 nas 3 seeds; Transformer e LSTM chegaram a 1,0.
+- **O Transformer usa de fato o símbolo certo.** Na última camada (camada 1 no notebook, camada 2 no
+  caderno), o M dá entre 0,80 e 0,98 do peso à posição do alvo nas 3 seeds (atenção uniforme seria
+  0,0625). No teste de troca, trocar o alvo faz a resposta acompanhar em 100% dos casos
+  (`segue_troca = 1,0`) e trocar o vizinho não muda nada (`muda_controle = 0,0`), nas 3 seeds. Nenhuma
+  sequência do teste aparece no treino (`fracao_teste_no_treino = 0,0`), então não é memorização.
+- **A informação de posição é necessária.** Sem ela, o Transformer fica em 0,3955 na média das 3 seeds
+  (0,3975, 0,384 e 0,405), praticamente igual à regra da maioria (0,3925), e concorda com ela em 78% a 87%
+  das respostas. Ele só enxerga quais símbolos aparecem e quantas vezes. Com escala de posição 0,3 ou maior,
+  a acurácia vai a 1,0 (um treino).
+- **Uma entrada numérica não impede o modelo de resolver.** Com o símbolo representado como número
+  (a = 1, b = 2, ..., M = 5), o Transformer chega a 1,0 nas 3 seeds. Aqui a atenção escolhe a posição, não
+  o símbolo, então a ordem imposta entre os números não atrapalha.
 
 #### O que os números não sustentam
 
@@ -89,29 +96,35 @@ no comprimento maior.
   guardadas).
 - **Que a RNN falhou por "esquecer o que está longe".** Com 40 símbolos, a RNN fica em torno de 0,24 em
   todas as faixas de distância, inclusive em `0-9`, onde o alvo está a no máximo 9 passos do fim, uma
-  distância que a mesma RNN resolveu com 16 símbolos. Isso aponta mais para uma falha de treino (o modelo
-  não saiu do platô) do que para um limite de memória. Gradiente evanescente é uma hipótese plausível, mas
-  não foi testada.
-- **Que a RNN "não consegue" resolver.** Foi uma semente, um learning rate, 30 épocas e nenhum ajuste de
-  hiperparâmetros para ela. O que se sustenta é que *esta configuração* não treinou. O mesmo cuidado vale
-  para o salto de 0,403 (escala 0,1) para 1,0 (escala 0,3): com uma semente só, não dá para chamá-lo de
-  limiar.
+  distância que a mesma RNN resolveu com 16 símbolos. Na seed 0, a metade do teste com o alvo mais perto do
+  fim dá 0,239 e a metade com o alvo mais longe dá 0,237. Isso aponta mais para uma falha de treino (o
+  modelo não saiu do platô) do que para um limite de memória. Gradiente evanescente é uma hipótese
+  plausível, mas não foi testada.
+- **Que a RNN "não consegue" resolver.** As 3 seeds falham com 40 símbolos, então a falha não é acaso de
+  uma semente. Mas é um learning rate, 30 épocas, um tamanho de rede e nenhum ajuste de hiperparâmetros
+  para ela. O que se sustenta é que *esta configuração* não treinou. Do outro lado, o Transformer e a LSTM
+  com 40 símbolos têm um treino cada.
+- **Que a escala da posição tem um limiar claro.** Com escala 0,1, as 3 seeds deram 0,403, 0,639 e 0,3865:
+  duas ficam na regra da maioria e uma passa bastante dela. O comportamento com sinal de posição fraco varia
+  de seed para seed, e o 1,0 da escala 0,3 vem de um treino só.
 - **Que o Transformer aprendeu a regra geral "volte `gap` posições".** Treinado com o `M` só antes da
   posição 11, ele acerta 1,0 nas posições vistas, mas cai para 0,2755 nas posições não vistas, perto do
-  acaso e abaixo da regra da maioria. A solução dele depende das posições que viu no treino.
+  acaso e abaixo da regra da maioria (um treino). A solução dele depende das posições que viu no treino.
 - **Qualquer comparação de mecanismo ou de generalização com a RNN/LSTM.** O teste de posições não vistas e
   o teste de troca foram aplicados só ao Transformer (o de troca, também ao modelo sem posição). Não sei
   se a LSTM passaria no teste de troca ou se generalizaria melhor ou pior para posições não vistas.
 - **Que a comparação é perfeitamente justa em tamanho.** Os parâmetros são parecidos, mas não iguais
   (13,0 mil na RNN, 16,1 mil na LSTM e 17,4 mil no Transformer).
-- **Que os mapas de atenção, sozinhos, explicam o modelo.** Na camada 0 a atenção no alvo é só 0,14 a 0,18
-  (2 a 3 vezes o uniforme). O teste de troca é a evidência causal. Os mapas servem de apoio.
+- **Que os mapas de atenção, sozinhos, explicam o modelo.** Na primeira camada, nenhuma cabeça passa de 0,4
+  em nenhuma das 3 seeds (M → letra pedida entre 0,09 e 0,18; letras → M no máximo 0,36), então o mapa não
+  mostra o que ela faz. O teste de troca é a evidência causal. Os mapas servem de apoio.
 
 #### Para sustentar uma vantagem de verdade, faltaria
 
-Várias sementes (em especial para a RNN com 40 símbolos), o teste de troca e o de posições não vistas
-aplicados à RNN e à LSTM, um teste de generalização de comprimento (treinar com 16 e testar com 40) e
-tarefas mais difíceis que tirem os modelos do teto.
+O teste de troca e o de posições não vistas aplicados à RNN e à LSTM, mais seeds para a LSTM e para o
+Transformer com 40 símbolos (hoje um treino cada), ajuste de hiperparâmetros da RNN (learning rate, épocas,
+tamanho), um teste de generalização de comprimento (treinar com 16 e testar com 40) e tarefas mais difíceis
+que tirem os modelos do teto.
 
 ## Código acrescentado para preencher o caderno
 
