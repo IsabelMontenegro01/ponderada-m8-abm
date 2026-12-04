@@ -29,7 +29,10 @@ A atenção foi implementada à mão, sem `nn.MultiheadAttention`, `nn.Transform
   posição, a variação da escala da posição, posições do `M` não vistas no treino, os mapas de atenção, o
   teste de troca, a comparação com RNN/LSTM e as sequências de 40 símbolos.
 - `resultados.json`: os números gerados pelo notebook.
-- `testes/`: testes automatizados das partes implementadas.
+- `extras_caderno.py`: código que acrescentei para calcular os números do caderno que o notebook não gera
+  (ver a seção "Código acrescentado para preencher o caderno").
+- `resultados_extras.json`: os números gerados pelo `extras_caderno.py`.
+- `testes/`: testes automatizados das partes implementadas e do `extras_caderno.py`.
 
 ## Como rodar os testes
 
@@ -110,6 +113,56 @@ Várias sementes (em especial para a RNN com 40 símbolos), o teste de troca e o
 aplicados à RNN e à LSTM, um teste de generalização de comprimento (treinar com 16 e testar com 40) e
 tarefas mais difíceis que tirem os modelos do teto.
 
+## Código acrescentado para preencher o caderno
+
+O caderno pede alguns números que o `ponderada.ipynb` não calcula: o notebook treina cada modelo uma vez
+só e não mede tudo o que o caderno cobra. Para não mexer no notebook nem nos arquivos que vieram prontos,
+acrescentei três arquivos:
+
+- `extras_caderno.py`: as funções e experimentos novos.
+- `testes/test_extras.py`: 11 testes das funções novas.
+- `resultados_extras.json`: o resultado do script (ele grava esse arquivo ao terminar cada parte).
+
+`abm.py`, `analise.py`, `modelo.py` e `ponderada.ipynb` **não foram alterados**. O script usa os mesmos dados
+e hiperparâmetros do notebook (lidos do `resultados.json`).
+
+| Pág. | O que o caderno pede | O que faltava no notebook | O que acrescentei |
+|---|---|---|---|
+| 2 | Sem posição e escala 0,1 em 3 seeds | Só 1 treino de cada | `parte_sem_posicao_escala`: 3 seeds de cada |
+| 3 | Acurácia só no que não estava no treino | `fracao_no_treino` devolve só a fração | `mascara_sem_repeticao`: máscara por sequência, para medir a acurácia nesse subconjunto |
+| 4 e 5 | Mapas de atenção por coluna (letras → M, M → letra pedida, leitura → M) | `atencao_no_alvo` só mede o M → letra pedida | `colunas_de_atencao`: as três direções, por camada e por cabeça |
+| 5 | Teste de troca em mais de uma seed | Só 1 modelo | `parte_seeds16`: o `teste_de_troca` em 3 seeds |
+| 7 | RNN e Transformer em 3 seeds, no teste sem repetição | Só 1 treino de cada | `parte_seeds16`: 3 seeds de cada |
+| 7 | RNN com 40 símbolos: metade com a letra pedida mais perto do fim e metade mais longe | O notebook só separa em faixas de 10 | `metades_por_distancia` e `parte_rnn40` (e a mesma RNN em 3 seeds, para ver se a falha se repete) |
+| Extensão | Transformer com a entrada como número | Não existia | `EmbeddingNumerico` e `parte_numero`: 3 seeds |
+
+### Como rodar
+
+```sh
+python extras_caderno.py                   # roda tudo e grava resultados_extras.json
+python extras_caderno.py seeds16 numero    # só algumas partes
+python extras_caderno.py --resumo          # imprime o que já foi gravado, ligando cada número ao campo do caderno
+```
+
+As partes são `sem_posicao_escala`, `seeds16`, `rnn40` e `numero`. O `resultados.json` precisa existir
+(o notebook o gera).
+
+### Decisões e limites
+
+- **Sementes.** A seed 0 de cada modelo usa o mesmo offset do notebook, e as seeds 1 e 2 somam 100 e 200
+  a ele. Os offsets estão no topo do `extras_caderno.py`.
+- **Token de leitura.** O caderno descreve um token separado que fecha a sequência. No meu modelo a leitura
+  é feita no próprio M (`TransformerAbM` lê o vetor na posição do M). Por isso, "leitura → letra pedida" é o
+  mesmo número que "M → letra pedida", e "leitura → M" é o peso do M nele mesmo.
+- **Entrada como número.** O vetor do símbolo é `x * w + c`, com `x = id + 1` (a = 1, b = 2, c = 3, d = 4,
+  M = 5) e um único par `(w, c)` aprendido, inicializado com distribuição normal. O caderno não especifica
+  esses detalhes, então foram escolhas minhas.
+- **Reprodução.** Os números podem variar um pouco entre máquinas e versões do torch. A parte `rnn40`
+  compara a seed 0 com o `resultados.json` e imprime `reproduz_o_notebook`. Os números do caderno devem vir
+  da mesma execução.
+- **Seção Perguntas.** Ela foi escrita com os resultados de um treino por modelo (os do notebook). Os
+  resultados com mais seeds estão em `resultados_extras.json`.
+
 ## Entrega
 
 O link deste repositório no GitHub, com:
@@ -117,5 +170,11 @@ O link deste repositório no GitHub, com:
 - `modelo.py` e `analise.py` implementados;
 - `ponderada.ipynb` executado, com as saídas;
 - `resultados.json`;
-- `caderno.pdf`;
+- [`caderno.pdf`](caderno.pdf), o caderno preenchido;
 - este README com nome, matrícula e o comando dos testes.
+
+Arquivos extras, além do que o enunciado pede:
+
+- `extras_caderno.py`: o código acrescentado para calcular os números do caderno que o notebook não gera;
+- `resultados_extras.json`: os números gerados pelo `extras_caderno.py`;
+- `testes/test_extras.py`: os testes do `extras_caderno.py`.
